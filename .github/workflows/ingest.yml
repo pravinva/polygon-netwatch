@@ -1,0 +1,51 @@
+name: ingest
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: 'Comma-separated source ids, or "all" (blank = whatever is due)'
+        required: false
+        default: ''
+      mode:
+        description: 'seed or incremental'
+        required: false
+        default: 'incremental'
+      budget:
+        description: 'Minutes per source'
+        required: false
+        default: '8'
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      FEC_API_KEY: ${{ secrets.FEC_API_KEY }}
+      LDA_API_KEY: ${{ secrets.LDA_API_KEY }}
+      IATI_API_KEY: ${{ secrets.IATI_API_KEY }}
+      COMPANIES_HOUSE_API_KEY: ${{ secrets.COMPANIES_HOUSE_API_KEY }}
+      ABN_LOOKUP_GUID: ${{ secrets.ABN_LOOKUP_GUID }}
+      COURTLISTENER_TOKEN: ${{ secrets.COURTLISTENER_TOKEN }}
+      PG_POOL_MAX: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run due sources
+        if: github.event_name == 'schedule' || inputs.sources == ''
+        run: npm run ingest -- --due --budget=${{ inputs.budget || '8' }} --linkcheck=300
+      - name: Run selected sources
+        if: github.event_name == 'workflow_dispatch' && inputs.sources != ''
+        run: npm run ingest -- --sources=${{ inputs.sources }} --mode=${{ inputs.mode }} --budget=${{ inputs.budget }} --linkcheck=300
