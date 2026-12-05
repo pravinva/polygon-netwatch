@@ -339,7 +339,8 @@ app.get('/api/graph', wrap(async (req, res) => {
     }),
   ]);
   const entities = (ents as any[]).filter((e) => e.record_url).sort((a, b) => (order.get(Number(a.id)) ?? 0) - (order.get(Number(b.id)) ?? 0));
-  const base = `${req.protocol}://${req.get('host')}`;
+  const proto = req.get('x-forwarded-proto')?.split(',')[0]?.trim() || req.protocol;
+  const base = `${proto}://${req.get('host')}`;
   res.json({
     entities,
     interactions: inter,
