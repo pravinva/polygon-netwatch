@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - name: Run due sources
         if: github.event_name == 'schedule' || inputs.sources == ''
         run: npm run ingest -- --due --budget=${{ inputs.budget || '8' }} --linkcheck=300
